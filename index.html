@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spirits & Co. — Online Liquor Store (Demo)</title>
+  <meta name="description" content="Demo storefront for selling liquor online. Includes age-gate, product catalog, cart, and checkout UI.">
+  <style>
+    :root{
+      --bg:#0b0e11; --panel:#12161b; --soft:#1a2027; --muted:#9aa4af; --text:#e6edf3; --accent:#7c3aed; --accent-2:#22c55e; --danger:#ef4444; --warn:#f59e0b;
+      --radius:18px; --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(160deg,#0b0e11,#0d1117 45%,#0a0f14);color:var(--text);font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";}
+    a{color:inherit}
+
+    /* Header */
+    .header{position:sticky;top:0;z-index:40;background:rgba(11,14,17,.75);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.06)}
+    .header-inner{display:flex;gap:14px;align-items:center;justify-content:space-between;max-width:1200px;margin:0 auto;padding:16px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:conic-gradient(from 220deg at 50% 50%, #8b5cf6, #22c55e, #f59e0b, #8b5cf6);box-shadow:var(--shadow)}
+    .logo span{font-weight:800}
+    .title{font-weight:800;letter-spacing:.3px}
+
+    .searchbar{display:flex;gap:10px;align-items:center;flex:1;max-width:680px;margin:0 16px}
+    .input, select, button{font:inherit}
+    .input{flex:1;border:1px solid rgba(255,255,255,.08);background:var(--panel);color:var(--text);padding:12px 14px;border-radius:12px;outline:none}
+    .input:focus{border-color:rgba(124,58,237,.6);box-shadow:0 0 0 3px rgba(124,58,237,.18)}
+    .select{border:1px solid rgba(255,255,255,.08);background:var(--panel);color:var(--text);padding:12px 14px;border-radius:12px}
+    .pill{border-radius:999px;padding:10px 14px;border:1px solid rgba(255,255,255,.08);background:var(--panel);}
+
+    .cart-btn{display:flex;align-items:center;gap:10px;background:var(--accent);border:none;color:white;padding:12px 16px;border-radius:14px;cursor:pointer;box-shadow:var(--shadow)}
+    .cart-count{min-width:22px;height:22px;border-radius:999px;background:rgba(0,0,0,.25);display:grid;place-items:center;font-size:.85rem}
+
+    /* Notice bar */
+    .notice{background:#0f1722;border-bottom:1px dashed rgba(255,255,255,.12);color:var(--muted)}
+    .notice-inner{max-width:1200px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:center}
+
+    /* Layout */
+    .wrap{max-width:1200px;margin:24px auto;padding:0 16px;}
+
+    /* Filters */
+    .filters{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+    @media (max-width:800px){.filters{grid-template-columns:1fr 1fr}} 
+    .range{appearance:none;width:100%}
+
+    /* Grid */
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+    @media (max-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}}
+    @media (max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:520px){.grid{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.02),transparent 40%), var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+    .thumb{height:180px;background:radial-gradient(120px 80px at 65% 20%, rgba(124,58,237,.18), transparent), radial-gradient(130px 100px at 30% 80%, rgba(34,197,94,.18), transparent), #0f141a;display:grid;place-items:center}
+    .bottle{font-size:54px;filter:drop-shadow(0 8px 18px rgba(124,58,237,.35))}
+    .card-body{padding:14px;display:flex;flex-direction:column;gap:10px}
+    .price{font-weight:800}
+    .muted{color:var(--muted)}
+
+    .btn{border:none;background:var(--soft);color:var(--text);padding:10px 12px;border-radius:12px;cursor:pointer}
+    .btn.primary{background:var(--accent)}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.12)}
+    .btn.danger{background:var(--danger)}
+    .btn.success{background:var(--accent-2)}
+
+    /* Cart drawer */
+    .drawer{position:fixed;inset:0;display:none}
+    .drawer.open{display:block}
+    .drawer .backdrop{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+    .drawer .panel{position:absolute;top:0;right:0;height:100%;width:min(480px,90%);background:var(--panel);border-left:1px solid rgba(255,255,255,.08);box-shadow:var(--shadow);display:flex;flex-direction:column}
+    .drawer header{padding:16px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between}
+    .drawer main{padding:16px;flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px}
+    .drawer footer{padding:16px;border-top:1px solid rgba(255,255,255,.08);display:grid;gap:10px}
+    .cart-item{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--soft);padding:10px;border-radius:12px}
+    .qty{display:flex;align-items:center;gap:8px}
+
+    /* Modals */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px}
+    .modal.show{display:flex}
+    .modal .box{width:min(720px,100%);background:var(--panel);border:1px solid rgba(255,255,255,.1);border-radius:20px;box-shadow:var(--shadow);padding:22px}
+
+    /* Forms */
+    .field{display:grid;gap:6px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media (max-width:600px){.row{grid-template-columns:1fr}}
+    label{color:var(--muted);font-size:.95rem}
+    input, textarea{background:#0f141a;border:1px solid rgba(255,255,255,.1);color:var(--text);border-radius:12px;padding:12px;outline:none}
+    textarea{min-height:90px}
+
+    /* Footer */
+    footer.site{margin-top:32px;border-top:1px solid rgba(255,255,255,.08);color:var(--muted)}
+    footer.site .inner{max-width:1200px;margin:0 auto;padding:18px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+
+    .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#10151c;border:1px solid rgba(255,255,255,.12);padding:12px 16px;border-radius:12px;box-shadow:var(--shadow);display:none}
+    .toast.show{display:block}
+    .badge{display:inline-flex;align-items:center;gap:8px;background:#10151c;color:#cbd5e1;border:1px solid rgba(255,255,255,.12);padding:8px 12px;border-radius:999px}
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header" role="banner">
+    <div class="header-inner">
+      <div class="brand" aria-label="Spirits & Co.">
+        <div class="logo" aria-hidden="true">🥃</div>
+        <div>
+          <div class="title">Spirits & Co.</div>
+          <small class="muted">Demo storefront • No real sales</small>
+        </div>
+      </div>
+
+      <div class="searchbar" role="search">
+        <input id="search" class="input" type="search" placeholder="Search whisky, rum, gin, vodka…" aria-label="Search products" />
+        <select id="category" class="select" aria-label="Filter by category">
+          <option value="all">All categories</option>
+          <option value="Whisky">Whisky</option>
+          <option value="Rum">Rum</option>
+          <option value="Vodka">Vodka</option>
+          <option value="Gin">Gin</option>
+          <option value="Tequila">Tequila</option>
+          <option value="Wine">Wine</option>
+          <option value="Beer">Beer</option>
+          <option value="Brandy">Brandy</option>
+        </select>
+        <button id="openCart" class="cart-btn" aria-haspopup="dialog" aria-controls="cartDrawer">
+          <span>Cart</span>
+          <span class="cart-count" id="cartCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="notice" role="note">
+    <div class="notice-inner">
+      <span class="badge">⚠️ Please drink responsibly</span>
+      <span>Orders are for demonstration only. Confirm you are of legal drinking age in your location at checkout.</span>
+    </div>
+  </div>
+
+  <main class="wrap" id="main" role="main">
+    <section class="filters" aria-label="Filters">
+      <div class="field">
+        <label for="maxPrice">Max price (₹)</label>
+        <input type="range" min="500" max="10000" value="10000" id="maxPrice" class="range" />
+      </div>
+      <div class="field">
+        <label for="sort">Sort</label>
+        <select id="sort" class="select">
+          <option value="featured">Featured</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="name-asc">Name: A → Z</option>
+          <option value="name-desc">Name: Z → A</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button id="clearFilters" class="btn ghost">Clear filters</button>
+      </div>
+      <div class="field" style="justify-content:end;display:flex;align-items:end">
+        <span id="productCount" class="muted"></span>
+      </div>
+    </section>
+
+    <section class="grid" id="grid" aria-label="Product results"></section>
+  </main>
+
+  <footer class="site">
+    <div class="inner">
+      <div>© <span id="year"></span> Spirits & Co. • Demo</div>
+      <div>By continuing, you confirm you are of legal drinking age in your jurisdiction.</div>
+    </div>
+  </footer>
+
+  <!-- Cart Drawer -->
+  <div class="drawer" id="cartDrawer" aria-hidden="true" role="dialog" aria-label="Shopping cart">
+    <div class="backdrop" data-close-drawer></div>
+    <div class="panel" role="document">
+      <header>
+        <strong>Shopping Cart</strong>
+        <button class="btn ghost" data-close-drawer aria-label="Close cart">✕</button>
+      </header>
+      <main id="cartItems"></main>
+      <footer>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="muted">Subtotal</div>
+            <div id="subtotal" class="price">₹0</div>
+          </div>
+          <button id="clearCart" class="btn danger">Clear</button>
+        </div>
+        <button id="checkoutBtn" class="btn success" aria-haspopup="dialog">Proceed to Checkout</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div class="modal" id="checkoutModal" role="dialog" aria-modal="true" aria-label="Checkout">
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0">Checkout</h2>
+        <button class="btn ghost" id="closeCheckout" aria-label="Close checkout">✕</button>
+      </div>
+
+      <form id="checkoutForm">
+        <div class="row">
+          <div class="field">
+            <label for="fullName">Full name</label>
+            <input id="fullName" required placeholder="Your name">
+          </div>
+          <div class="field">
+            <label for="phone">Phone</label>
+            <input id="phone" type="tel" required placeholder="10-digit phone">
+          </div>
+        </div>
+        <div class="field">
+          <label for="address">Delivery address</label>
+          <textarea id="address" required placeholder="House no, Street, Area, City, Pincode"></textarea>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="pincode">Pincode</label>
+            <input id="pincode" required pattern="\d{6}" placeholder="6-digit pincode">
+          </div>
+          <div class="field">
+            <label for="payment">Payment (demo)</label>
+            <select id="payment" class="select" required>
+              <option value="">Select</option>
+              <option>Cash on Delivery</option>
+              <option>UPI (Demo)</option>
+              <option>Card (Demo)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label><input type="checkbox" id="ageConfirm" required> I confirm I am of legal drinking age in my location and agree to the Terms (demo).</label>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:8px">
+          <div>
+            <div class="muted">Payable (demo)</div>
+            <div id="payable" class="price">₹0</div>
+          </div>
+          <button class="btn primary" type="submit">Place Order (Demo)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Age Gate -->
+  <div class="modal" id="ageGate" role="dialog" aria-modal="true" aria-label="Age verification">
+    <div class="box">
+      <h2>Are you of legal drinking age?</h2>
+      <p class="muted">This demo storefront is only for audiences of legal drinking age in their jurisdiction. No real orders will be fulfilled.</p>
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button id="ageYes" class="btn success">Yes, enter</button>
+        <button id="ageNo" class="btn danger">No, leave</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ---- Demo Data ---------------------------------------------------------
+    const PRODUCTS = [
+      {id:'w1', name:'Highland Reserve Whisky', category:'Whisky', price:1899},
+      {id:'w2', name:'Smoked Oak Select Whisky', category:'Whisky', price:2499},
+      {id:'r1', name:'Sailor’s Gold Rum', category:'Rum', price:1299},
+      {id:'v1', name:'Crystal Clear Vodka', category:'Vodka', price:1099},
+      {id:'g1', name:'Juniper Dry Gin', category:'Gin', price:1599},
+      {id:'t1', name:'Blue Agave Tequila', category:'Tequila', price:2899},
+      {id:'b1', name:'Craft Lager (6‑pack)', category:'Beer', price:699},
+      {id:'w3', name:'Estate Red Wine', category:'Wine', price:999},
+      {id:'b2', name:'Imperial Stout (4‑pack)', category:'Beer', price:899},
+      {id:'br1', name:'Classic Brandy', category:'Brandy', price:1399},
+      {id:'w4', name:'Single Malt Reserve', category:'Whisky', price:4599},
+      {id:'w5', name:'Sherry Cask Finish', category:'Whisky', price:3299},
+    ];
+
+    // ---- Utilities ---------------------------------------------------------
+    const qs = (sel, el=document) => el.querySelector(sel);
+    const qsa = (sel, el=document) => [...el.querySelectorAll(sel)];
+    const money = n => `₹${n.toLocaleString('en-IN')}`;
+    const toast = (msg) => { const t = qs('#toast'); t.textContent = msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 1600); };
+
+    // ---- Age Gate ----------------------------------------------------------
+    const AGE_KEY = 'ageVerified';
+    const ageGate = qs('#ageGate');
+    const checkAgeGate = () => { if(localStorage.getItem(AGE_KEY)==='yes'){ return; } ageGate.classList.add('show'); };
+    qs('#ageYes').addEventListener('click', ()=>{ localStorage.setItem(AGE_KEY,'yes'); ageGate.classList.remove('show'); });
+    qs('#ageNo').addEventListener('click', ()=>{ window.location.href = 'https://www.google.com'; });
+
+    // ---- State -------------------------------------------------------------
+    let filters = { q:'', category:'all', maxPrice:10000, sort:'featured' };
+    let cart = JSON.parse(localStorage.getItem('cart')||'{}'); // id -> qty
+
+    // ---- Rendering ---------------------------------------------------------
+    const grid = qs('#grid');
+    function renderProducts(){
+      let items = PRODUCTS.filter(p => (
+        (!filters.q || p.name.toLowerCase().includes(filters.q)) &&
+        (filters.category==='all' || p.category===filters.category) &&
+        (p.price <= filters.maxPrice)
+      ));
+      switch(filters.sort){
+        case 'price-asc': items.sort((a,b)=>a.price-b.price); break;
+        case 'price-desc': items.sort((a,b)=>b.price-a.price); break;
+        case 'name-asc': items.sort((a,b)=>a.name.localeCompare(b.name)); break;
+        case 'name-desc': items.sort((a,b)=>b.name.localeCompare(a.name)); break;
+        default: /* featured */ break;
+      }
+      qs('#productCount').textContent = `${items.length} products`;
+      grid.innerHTML = items.map(p=>cardHTML(p)).join('');
+      qsa('[data-add]').forEach(btn=>btn.addEventListener('click', onAddToCart));
+    }
+
+    function cardHTML(p){
+      const inCart = cart[p.id]||0;
+      return `
+        <article class="card" aria-label="${p.name}">
+          <div class="thumb" aria-hidden="true"><div class="bottle">🥃</div></div>
+          <div class="card-body">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+              <div>
+                <div style="font-weight:700">${p.name}</div>
+                <div class="muted">${p.category}</div>
+              </div>
+              <div class="price">${money(p.price)}</div>
+            </div>
+            <div style="display:flex;gap:10px">
+              <button class="btn primary" data-add="${p.id}">Add to cart</button>
+              ${inCart?`<span class="muted">In cart: ${inCart}</span>`:''}
+            </div>
+          </div>
+        </article>`;
+    }
+
+    // ---- Cart --------------------------------------------------------------
+    const cartDrawer = qs('#cartDrawer');
+    const cartItems = qs('#cartItems');
+    function openDrawer(){ cartDrawer.classList.add('open'); cartDrawer.setAttribute('aria-hidden','false'); }
+    function closeDrawer(){ cartDrawer.classList.remove('open'); cartDrawer.setAttribute('aria-hidden','true'); }
+
+    function saveCart(){ localStorage.setItem('cart', JSON.stringify(cart)); updateCartBadge(); }
+    function updateCartBadge(){ const count = Object.values(cart).reduce((a,b)=>a+b,0); qs('#cartCount').textContent = count; }
+
+    function cartList(){ return PRODUCTS.filter(p=>cart[p.id]).map(p=>({ ...p, qty: cart[p.id], total: p.price*cart[p.id] })); }
+    function cartSubtotal(){ return cartList().reduce((s,i)=>s+i.total,0); }
+
+    function renderCart(){
+      const items = cartList();
+      if(!items.length){ cartItems.innerHTML = `<div class="muted">Your cart is empty.</div>`; }
+      else{
+        cartItems.innerHTML = items.map(i=>`
+          <div class="cart-item" aria-label="${i.name}">
+            <div style="width:44px;height:44px;border-radius:10px;background:#0f141a;display:grid;place-items:center">🍾</div>
+            <div>
+              <div style="font-weight:700">${i.name}</div>
+              <div class="muted">${i.category}</div>
+            </div>
+            <div class="qty">
+              <button class="btn ghost" data-dec="${i.id}">−</button>
+              <div>${i.qty}</div>
+              <button class="btn ghost" data-inc="${i.id}">+</button>
+              <div style="width:80px;text-align:right">${money(i.total)}</div>
+              <button class="btn ghost" data-del="${i.id}" title="Remove">🗑️</button>
+            </div>
+          </div>`).join('');
+      }
+      qs('#subtotal').textContent = money(cartSubtotal());
+      qsa('[data-inc]').forEach(b=>b.addEventListener('click', e=>{ const id=e.currentTarget.dataset.inc; cart[id]=(cart[id]||1)+1; saveCart(); renderCart(); renderProducts(); }));
+      qsa('[data-dec]').forEach(b=>b.addEventListener('click', e=>{ const id=e.currentTarget.dataset.dec; cart[id]=Math.max(0,(cart[id]||1)-1); if(cart[id]===0) delete cart[id]; saveCart(); renderCart(); renderProducts(); }));
+      qsa('[data-del]').forEach(b=>b.addEventListener('click', e=>{ const id=e.currentTarget.dataset.del; delete cart[id]; saveCart(); renderCart(); renderProducts(); }));
+    }
+
+    function onAddToCart(e){ const id=e.currentTarget.dataset.add; cart[id]=(cart[id]||0)+1; saveCart(); toast('Added to cart'); renderProducts(); }
+
+    // ---- Checkout ----------------------------------------------------------
+    const checkoutModal = qs('#checkoutModal');
+    const payable = qs('#payable');
+    function openCheckout(){ payable.textContent = money(cartSubtotal()); checkoutModal.classList.add('show'); }
+    function closeCheckout(){ checkoutModal.classList.remove('show'); }
+
+    qs('#checkoutForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      if(Object.keys(cart).length===0){ toast('Your cart is empty'); return; }
+      // Very basic validations for demo
+      const phone = qs('#phone').value.trim();
+      if(!/^\d{10}$/.test(phone)){ toast('Enter a valid 10-digit phone'); return; }
+      const pin = qs('#pincode').value.trim();
+      if(!/^\d{6}$/.test(pin)){ toast('Enter a valid 6-digit pincode'); return; }
+      if(!qs('#ageConfirm').checked){ toast('Please confirm legal drinking age'); return; }
+
+      const orderId = 'ORD' + Math.random().toString(36).slice(2,8).toUpperCase();
+      localStorage.removeItem('cart'); cart = {}; saveCart(); renderCart(); renderProducts(); closeCheckout(); closeDrawer();
+      toast(`Order placed (demo): ${orderId}`);
+    });
+
+    // ---- Events ------------------------------------------------------------
+    qs('#search').addEventListener('input', e=>{ filters.q = e.target.value.trim().toLowerCase(); renderProducts(); });
+    qs('#category').addEventListener('change', e=>{ filters.category = e.target.value; renderProducts(); });
+    qs('#maxPrice').addEventListener('input', e=>{ filters.maxPrice = +e.target.value; renderProducts(); });
+    qs('#sort').addEventListener('change', e=>{ filters.sort = e.target.value; renderProducts(); });
+    qs('#clearFilters').addEventListener('click', ()=>{ filters = { q:'', category:'all', maxPrice:10000, sort:'featured' }; qs('#search').value=''; qs('#category').value='all'; qs('#maxPrice').value=10000; qs('#sort').value='featured'; renderProducts(); });
+
+    qs('#openCart').addEventListener('click', ()=>{ renderCart(); openDrawer(); });
+    qsa('[data-close-drawer]').forEach(el=>el.addEventListener('click', closeDrawer));
+    qsa('[data-close-drawer], [data-close]').forEach(el=>el.addEventListener('click', closeDrawer));
+    qsa('[data-close-drawer]').forEach(el=>el.addEventListener('click', closeDrawer));
+    qs('#clearCart').addEventListener('click', ()=>{ cart={}; saveCart(); renderCart(); renderProducts(); });
+    qs('#checkoutBtn').addEventListener('click', openCheckout);
+    qs('#closeCheckout').addEventListener('click', closeCheckout);
+
+    // Init
+    document.addEventListener('DOMContentLoaded', ()=>{
+      qs('#year').textContent = new Date().getFullYear();
+      updateCartBadge();
+      renderProducts();
+      checkAgeGate();
+    });
+  </script>
+</body>
+</html>
